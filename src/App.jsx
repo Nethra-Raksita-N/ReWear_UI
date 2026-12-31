@@ -9,10 +9,14 @@ import SellScreen from './screens/SellScreen';
 import ChatScreen from './screens/ChatScreen';
 import OrdersScreen from './screens/OrdersScreen';
 import ProfileScreen from './screens/ProfileScreen';
+import CartScreen from './screens/CartScreen';
+import CheckoutScreen from './screens/CheckoutScreen';
+import NotificationsScreen from './screens/NotificationsScreen';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CONVERSATIONS,
   INITIAL_ORDERS,
+  INITIAL_NOTIFICATIONS,
 } from './data/mockData';
 
 export default function App() {
@@ -27,8 +31,10 @@ export default function App() {
   const [conversations, setConversations] = useState(INITIAL_CONVERSATIONS);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [orders, setOrders] = useState(INITIAL_ORDERS);
-  const [hasUnreadNotifications, setHasUnreadNotifications] = useState(true);
-  const [notificationToast, setNotificationToast] = useState(false);
+  const [cart, setCart] = useState([]);
+  const [checkoutData, setCheckoutData] = useState(null);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [profileSubTab, setProfileSubTab] = useState('orders');
 
   const toggleWishlist = (productId) => {
     setWishlist((prev) =>
@@ -48,24 +54,81 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleBuyNow = (product) => {
-    const newOrder = {
+  const handleAddToCart = (product, size, qty = 1) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) return prev;
+      const stock = product.stock ?? 1;
+      const clampedQty = Math.min(stock, Math.max(1, qty));
+      return [...prev, { product, size: size || product.size, quantity: clampedQty }];
+    });
+  };
+
+  const handleBuyNow = (product, qty = 1) => {
+    const stock = product.stock ?? 1;
+    const clampedQty = Math.min(stock, Math.max(1, qty));
+    setCheckoutData({
+      items: [{ product, size: product.size, quantity: clampedQty }],
+      isBuyNow: true,
+    });
+    setSelectedProduct(null);
+    setActiveTab('checkout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleUpdateCartQty = (productId, nextQty) => {
+    if (nextQty <= 0) {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
+    } else {
+      setCart((prev) =>
+        prev.map((item) => {
+          if (item.product.id !== productId) return item;
+          const maxStock = item.product.stock ?? 1;
+          return { ...item, quantity: Math.min(maxStock, nextQty) };
+        })
+      );
+    }
+  };
+
+  const handleRemoveFromCart = (productId) => {
+    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  };
+
+  const handleCheckout = () => {
+    if (cart.length === 0) return;
+    setCheckoutData({ items: cart, isBuyNow: false });
+    setActiveTab('checkout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePlaceOrder = (items, address, isBuyNow) => {
+    const newOrders = items.map(({ product, size }) => ({
       id: `RW-${Math.floor(10000 + Math.random() * 90000)}`,
       productId: product.id,
       productName: product.name,
       brand: product.brand,
-      size: product.size,
+      size: size || product.size,
       price: product.sellingPrice,
       image: product.images[0],
       paymentStatus: 'Paid',
       currentStep: 0,
       estimatedDelivery: 'Jan 03, 2027',
-      address: '214 Mercer Street, Apt 4B, New York, NY 10012',
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    setSelectedProduct(null);
-    setActiveTab('profile');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      address,
+    }));
+    setOrders((prev) => [...newOrders, ...prev]);
+
+    setProducts((prev) =>
+      prev.map((p) => {
+        const ordered = items.find((item) => item.product.id === p.id);
+        if (!ordered) return p;
+        const currentStock = p.stock ?? 1;
+        return { ...p, stock: Math.max(0, currentStock - ordered.quantity) };
+      })
+    );
+
+    if (!isBuyNow) {
+      setCart([]);
+    }
   };
 
   const handleChatWithSeller = (product) => {
@@ -93,6 +156,14 @@ export default function App() {
     setActiveTab('chat');
   };
 
+  const handleSelectConversation = (convId) => {
+    setActiveConversationId(convId);
+    if (convId) {
+      setConversations((prev) =>
+        prev.map((c) => (c.id === convId ? { ...c, unread: false } : c))
+      );
+    }
+  };
   const handlePublishListing = (newProduct) => {
     setProducts((prev) => [newProduct, ...prev]);
   };
@@ -150,8 +221,26 @@ export default function App() {
   };
 
   const handleNotificationsClick = () => {
-    setHasUnreadNotifications(false);
-    setNotificationToast((prev) => !prev);
+    handleNavigate('notifications');
+  };
+
+  const handleMarkNotificationRead = (id) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)));
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
+
+  const handleOpenNotification = (item) => {
+    handleMarkNotificationRead(item.id);
+    if (item.targetTab === 'chat' && item.targetId) {
+      handleSelectConversation(item.targetId);
+    }
+    if (item.targetTab === 'profile') {
+      setProfileSubTab(item.targetSubTab || 'orders');
+    }
+    handleNavigate(item.targetTab || 'home');
   };
 
   const wishlistProducts = products.filter((p) => wishlist.includes(p.id));
@@ -166,56 +255,23 @@ export default function App() {
       <Header
         onLogoClick={() => handleNavigate('home')}
         onNotificationsClick={handleNotificationsClick}
-        onCartClick={() => handleNavigate('profile')}
+        onCartClick={() => handleNavigate('cart')}
         onProfileClick={() => handleNavigate('profile')}
-        hasUnreadNotifications={hasUnreadNotifications}
-        cartCount={orders.length}
+        unreadNotificationCount={notifications.filter((n) => n.unread).length}
+        cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
       />
 
-      {notificationToast && (
-        <div
-          style={{
-            maxWidth: '1120px',
-            width: '100%',
-            margin: '8px auto 0',
-            padding: '0 16px',
-          }}
-        >
-          <div
-            className="surface-card"
-            style={{
-              padding: '10px 14px',
-              backgroundColor: '#FFF4C7',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              fontSize: '0.85rem',
-            }}
-          >
-            <span>Clara Vance sent you an offer on Tailored Wool Trench Coat.</span>
-            <button
-              type="button"
-              className="section-link"
-              onClick={() => {
-                setNotificationToast(false);
-                setActiveConversationId('c1');
-                handleNavigate('chat');
-              }}
-            >
-              View
-            </button>
-          </div>
-        </div>
-      )}
-
       <main className="main-content">
+        <div key={selectedProduct ? `prod-${selectedProduct.id}` : activeTab} className="smooth-popup">
         {selectedProduct ? (
           <ProductDetailScreen
             product={selectedProduct}
             allProducts={products}
             isWishlisted={wishlist.includes(selectedProduct.id)}
+            isInCart={cart.some((item) => item.product.id === selectedProduct.id)}
             onToggleWishlist={toggleWishlist}
             onBack={() => setSelectedProduct(null)}
+            onAddToCart={handleAddToCart}
             onBuyNow={handleBuyNow}
             onChatWithSeller={handleChatWithSeller}
             onSelectProduct={handleSelectProduct}
@@ -224,6 +280,7 @@ export default function App() {
         ) : activeTab === 'home' ? (
           <HomeScreen
             products={products}
+            recentlyViewedIds={recentlyViewedIds}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
             searchQuery={searchQuery}
@@ -255,25 +312,61 @@ export default function App() {
             conversations={conversations}
             products={products}
             activeConversationId={activeConversationId}
-            onSelectConversation={setActiveConversationId}
+            onSelectConversation={handleSelectConversation}
             onSendMessage={handleSendMessage}
             onSendOffer={handleSendOffer}
             onRespondOffer={handleRespondOffer}
             onOpenProduct={handleSelectProduct}
           />
+        ) : activeTab === 'notifications' ? (
+          <NotificationsScreen
+            notifications={notifications}
+            onBack={() => handleNavigate('home')}
+            onMarkRead={handleMarkNotificationRead}
+            onMarkAllRead={handleMarkAllNotificationsRead}
+            onOpenNotification={handleOpenNotification}
+          />
+        ) : activeTab === 'cart' ? (
+          <CartScreen
+            cartItems={cart}
+            onUpdateQty={handleUpdateCartQty}
+            onRemoveItem={handleRemoveFromCart}
+            onCheckout={handleCheckout}
+            onGoDiscover={() => handleNavigate('home')}
+          />
+        ) : activeTab === 'checkout' && checkoutData ? (
+          <CheckoutScreen
+            items={checkoutData.items}
+            isBuyNow={checkoutData.isBuyNow}
+            onPlaceOrder={handlePlaceOrder}
+            onBack={() => handleNavigate(checkoutData.isBuyNow ? 'home' : 'cart')}
+            onEditCart={() => handleNavigate('cart')}
+            onViewOrders={() => handleNavigate('orders')}
+          />
+        ) : activeTab === 'orders' ? (
+          <OrdersScreen
+            orders={orders}
+            onGoDiscover={() => handleNavigate('home')}
+            onBack={() => handleNavigate('profile')}
+          />
         ) : (
           <ProfileScreen
             wishlistProducts={wishlistProducts}
             userListings={userListings}
+            initialSubTab={profileSubTab}
             onToggleWishlist={toggleWishlist}
             onSelectProduct={handleSelectProduct}
             orders={orders}
+            onOpenOrderTracking={() => handleNavigate('orders')}
             onGoDiscover={() => handleNavigate('home')}
           />
         )}
+        </div>
       </main>
 
-      <BottomNav activeTab={activeTab} onNavigate={handleNavigate} />
+      {activeTab !== 'checkout' && (
+        <BottomNav activeTab={selectedProduct ? null : activeTab} onNavigate={handleNavigate} />
+      )}
     </div>
   );
 }

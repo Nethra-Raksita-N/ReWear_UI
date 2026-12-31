@@ -1,11 +1,11 @@
 import React from 'react';
-import { Bell, ShoppingBag } from 'lucide-react';
+import { Bell, ShoppingCart } from 'lucide-react';
 
 export default function Header({
   onLogoClick,
   onNotificationsClick,
   onCartClick,
-  hasUnreadNotifications,
+  unreadNotificationCount = 0,
   cartCount,
 }) {
   return (
@@ -23,17 +23,61 @@ export default function Header({
             onClick={onNotificationsClick}
           >
             <Bell size={20} strokeWidth={1.75} />
-            {hasUnreadNotifications && <span className="badge-dot" />}
+            {unreadNotificationCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '2px',
+                  right: '2px',
+                  minWidth: '16px',
+                  height: '16px',
+                  padding: '0 4px',
+                  borderRadius: '9999px',
+                  backgroundColor: '#FFF4C7',
+                  color: '#54321F',
+                  fontSize: '0.65rem',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  lineHeight: 1,
+                }}
+              >
+                {unreadNotificationCount}
+              </span>
+            )}
           </button>
 
           <button
             type="button"
             className="icon-btn"
-            aria-label="Orders and Bag"
+            aria-label="Cart"
             onClick={onCartClick}
           >
-            <ShoppingBag size={20} strokeWidth={1.75} />
-            {cartCount > 0 && <span className="badge-dot" />}
+            <ShoppingCart size={20} strokeWidth={1.75} />
+            {cartCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '2px',
+                  right: '2px',
+                  minWidth: '16px',
+                  height: '16px',
+                  padding: '0 4px',
+                  borderRadius: '9999px',
+                  backgroundColor: '#FFF4C7',
+                  color: '#54321F',
+                  fontSize: '0.65rem',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  lineHeight: 1,
+                }}
+              >
+                {cartCount}
+              </span>
+            )}
           </button>
         </div>
       </div>

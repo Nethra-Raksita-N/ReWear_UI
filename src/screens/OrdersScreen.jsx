@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Check, MapPin, HelpCircle } from 'lucide-react';
+import { Check, MapPin, HelpCircle, ArrowLeft } from 'lucide-react';
 
 const STEPS = ['Order Placed', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered'];
 
-export default function OrdersScreen({ orders, onGoDiscover }) {
+export default function OrdersScreen({ orders, onGoDiscover, onBack }) {
   const [supportOpen, setSupportOpen] = useState(false);
 
   if (orders.length === 0) {
@@ -24,6 +24,23 @@ export default function OrdersScreen({ orders, onGoDiscover }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '0.85rem',
+            fontWeight: 500,
+            color: '#54321F',
+            alignSelf: 'flex-start',
+          }}
+        >
+          <ArrowLeft size={16} /> Back to Profile
+        </button>
+      )}
       <h1 className="serif-heading" style={{ fontSize: '1.9rem' }}>
         Order Tracking
       </h1>

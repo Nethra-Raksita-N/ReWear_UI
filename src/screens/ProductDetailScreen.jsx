@@ -1,19 +1,41 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Share2, Heart, Star, MessageSquare } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, Share2, Heart, Star, MessageSquare, Minus, Plus } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailScreen({
   product,
   allProducts,
   isWishlisted,
+  isInCart,
   onToggleWishlist,
   onBack,
+  onAddToCart,
   onBuyNow,
   onChatWithSeller,
   onSelectProduct,
   wishlist,
 }) {
   const [copied, setCopied] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [cartFeedback, setCartFeedback] = useState('');
+
+  useEffect(() => {
+    setQuantity(1);
+    setCartFeedback('');
+  }, [product.id]);
+
+  const stock = product.stock ?? 1;
+
+  const handleAdd = () => {
+    if (stock <= 0) return;
+    if (isInCart) {
+      setCartFeedback('Already added to cart');
+    } else {
+      onAddToCart(product, product.size, quantity);
+      setCartFeedback('Added to cart');
+    }
+    setTimeout(() => setCartFeedback(''), 2200);
+  };
 
   const image = product.images && product.images.length > 0 ? product.images[0] : '';
   const discount = Math.round(
@@ -99,7 +121,7 @@ export default function ProductDetailScreen({
             border: '1px solid #E2D5C5',
           }}
         >
-          {copied ? 'Link copied' : `In Stock · ${product.condition}`}
+          {copied ? 'Link copied' : discount > 0 ? `${discount}% OFF` : product.condition}
         </div>
       </div>
 
@@ -200,29 +222,133 @@ export default function ProductDetailScreen({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <img
-            src={product.seller.avatar}
-            alt={product.seller.name}
-            style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
-          />
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              backgroundColor: '#54321F',
+              color: '#FFF4C7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-serif)',
+              fontSize: '0.95rem',
+              fontWeight: 600,
+              flexShrink: 0,
+            }}
+          >
+            {(product.seller.name || '')
+              .split(' ')
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((n) => n[0].toUpperCase())
+              .join('')}
+          </div>
           <div>
             <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{product.seller.name}</p>
             <p style={{ fontSize: '0.75rem', color: '#7C6354' }}>Verified Seller</p>
           </div>
         </div>
-        <span style={{ fontSize: '0.75rem', color: '#7C6354' }}>Ships in 24h</span>
       </div>
 
-      {/* Bottom Action Bar: Chat Icon + Pill Buy Now */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '36px' }}>
+      {/* Stock & Quantity Selector */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '16px',
+        }}
+      >
+        <span
+          style={{
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            color: stock === 0 ? '#9B3B3B' : '#54321F',
+          }}
+        >
+          {stock === 0
+            ? 'Out of stock'
+            : stock === 1
+            ? 'Only 1 left'
+            : `Only ${stock} available`}
+        </span>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            border: '1px solid #E2D5C5',
+            borderRadius: '9999px',
+            padding: '4px 10px',
+            backgroundColor: '#FFFDF9',
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Decrease quantity"
+            disabled={quantity <= 1}
+            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              color: quantity <= 1 ? '#C7B6A2' : '#54321F',
+              cursor: quantity <= 1 ? 'not-allowed' : 'pointer',
+            }}
+          >
+            <Minus size={14} />
+          </button>
+          <span style={{ fontSize: '0.88rem', fontWeight: 600, minWidth: '18px', textAlign: 'center' }}>
+            {quantity}
+          </span>
+          <button
+            type="button"
+            aria-label="Increase quantity"
+            disabled={quantity >= stock}
+            onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              color: quantity >= stock ? '#C7B6A2' : '#54321F',
+              cursor: quantity >= stock ? 'not-allowed' : 'pointer',
+            }}
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Action Bar: Chat Icon + Add to Cart + Buy Now */}
+      {cartFeedback && (
+        <div
+          className="smooth-popup"
+          style={{
+            backgroundColor: '#FFF4C7',
+            color: '#54321F',
+            padding: '8px 14px',
+            borderRadius: '9999px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            marginBottom: '10px',
+            border: '1px solid #E2D5C5',
+          }}
+        >
+          {cartFeedback}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '36px' }}>
         <button
           type="button"
           onClick={() => onChatWithSeller(product)}
           aria-label="Chat with Seller"
           style={{
-            width: '50px',
-            height: '50px',
-            borderRadius: '14px',
+            width: '48px',
+            height: '48px',
+            borderRadius: '9999px',
             border: '1px solid #E2D5C5',
             backgroundColor: '#FFFDF9',
             display: 'flex',
@@ -232,37 +358,44 @@ export default function ProductDetailScreen({
             flexShrink: 0,
           }}
         >
-          <MessageSquare size={20} />
+          <MessageSquare size={19} />
         </button>
 
         <button
           type="button"
-          onClick={() => onBuyNow(product)}
+          onClick={handleAdd}
+          disabled={stock === 0}
+          className="btn-secondary"
           style={{
             flex: 1,
-            height: '50px',
+            height: '48px',
+            borderRadius: '9999px',
+            padding: '0 14px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            opacity: stock === 0 ? 0.5 : 1,
+            cursor: stock === 0 ? 'not-allowed' : 'pointer',
+          }}
+        >
+          Add to Cart
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onBuyNow(product, quantity)}
+          disabled={stock === 0}
+          style={{
+            flex: 1,
+            height: '48px',
             borderRadius: '9999px',
             backgroundColor: '#54321F',
             color: '#FFF4C7',
-            padding: '0 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '0.95rem',
+            padding: '0 14px',
+            fontSize: '0.82rem',
             fontWeight: 600,
           }}
         >
-          <span>Buy Now</span>
-          <span
-            style={{
-              backgroundColor: 'rgba(255, 244, 199, 0.16)',
-              padding: '4px 12px',
-              borderRadius: '9999px',
-              fontSize: '0.85rem',
-            }}
-          >
-            ${product.sellingPrice}.00
-          </span>
+          Buy Now · ${product.sellingPrice}
         </button>
       </div>
 

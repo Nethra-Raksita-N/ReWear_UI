@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Check } from 'lucide-react';
 
 const COLLAGE_IMAGES = [
   'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=400&q=80',
@@ -33,12 +34,17 @@ const SLIDES = [
 export default function IntroScreen({ onEnter }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [touchStartX, setTouchStartX] = useState(null);
+  const [exploring, setExploring] = useState(false);
   const current = SLIDES[slideIndex];
   const isLast = slideIndex === SLIDES.length - 1;
 
   const handleNext = () => {
     if (isLast) {
-      onEnter();
+      if (exploring) return;
+      setExploring(true);
+      setTimeout(() => {
+        onEnter();
+      }, 650);
     } else {
       setSlideIndex((prev) => prev + 1);
     }
@@ -111,6 +117,22 @@ export default function IntroScreen({ onEnter }) {
             inset: 0,
             background:
               'linear-gradient(to bottom, rgba(38, 20, 10, 0.85) 0%, rgba(61, 35, 21, 0.65) 35%, rgba(84, 50, 31, 0.28) 54%, rgba(255, 244, 199, 0.7) 70%, #FFF4C7 82%)',
+          }}
+        />
+
+        {/* Thicker Hand-Drawn Style Grid in Second Half */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: '50%',
+            bottom: 0,
+            backgroundImage:
+              'linear-gradient(to right, rgba(84, 50, 31, 0.12) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(84, 50, 31, 0.12) 1.5px, transparent 1.5px)',
+            backgroundSize: '30px 30px',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 30%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%)',
           }}
         />
       </div>
@@ -217,19 +239,24 @@ export default function IntroScreen({ onEnter }) {
         <button
           type="button"
           onClick={handleNext}
+          className={isLast ? `btn-liquid-fill ${exploring ? 'is-filling' : ''}` : 'btn-press-down'}
           style={{
-            minWidth: '150px',
-            padding: '11px 32px',
+            width: '160px',
+            height: '44px',
+            padding: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             borderRadius: '9999px',
-            backgroundColor: '#54321F',
-            color: '#FFF4C7',
+            backgroundColor: isLast ? undefined : '#54321F',
+            color: isLast ? undefined : '#FFF4C7',
             fontSize: '0.88rem',
             fontWeight: 600,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
           }}
         >
-          {isLast ? 'Explore' : 'Next'}
+          {isLast ? (exploring ? <Check size={20} strokeWidth={2.5} /> : 'Explore') : 'Next'}
         </button>
       </div>
     </div>

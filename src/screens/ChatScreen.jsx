@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Send, Tag, ArrowLeft, Check, X } from 'lucide-react';
+import { Send, Tag, ArrowLeft, Check, X, ShieldCheck, Lock, CheckCheck } from 'lucide-react';
+
+function getInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0].toUpperCase())
+    .join('');
+}
 
 export default function ChatScreen({
   conversations,
@@ -35,14 +44,21 @@ export default function ChatScreen({
     setShowOfferBox(false);
   };
 
+  const unreadCount = conversations.filter((c) => c.unread).length;
+
   return (
-    <div style={{ width: '100%', minWidth: 0 }}>
+    <div key={activeConv ? activeConv.id : 'inbox-list'} className="smooth-popup" style={{ width: '100%', minWidth: 0 }}>
       {!activeConv ? (
         <div style={{ width: '100%', minWidth: 0 }}>
-          <h1 className="serif-heading" style={{ fontSize: '1.9rem', marginBottom: '14px' }}>
-            Inbox
-          </h1>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ marginBottom: '12px' }}>
+            <h1 className="serif-heading" style={{ fontSize: '1.75rem', lineHeight: 1.15 }}>
+              Inbox
+            </h1>
+            <p style={{ fontSize: '0.82rem', color: '#7C6354' }}>
+              {unreadCount > 0 ? `${unreadCount} unread message` : 'All caught up'}
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {conversations.map((conv) => {
               const lastMsg = conv.messages[conv.messages.length - 1];
               const prod = products.find((p) => p.id === conv.productId);
@@ -58,24 +74,59 @@ export default function ChatScreen({
                     justifyContent: 'space-between',
                     gap: '12px',
                     textAlign: 'left',
-                    padding: '14px',
+                    padding: '12px 14px',
                     width: '100%',
                     minWidth: 0,
                     overflow: 'hidden',
+                    backgroundColor: conv.unread ? '#FFFDF4' : '#FFFDF9',
+                    borderColor: conv.unread ? '#54321F' : '#E2D5C5',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-                    <img
-                      src={conv.seller.avatar}
-                      alt={conv.seller.name}
-                      style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ fontWeight: 600, fontSize: '0.95rem' }}>{conv.seller.name}</p>
+                    <div
+                      style={{
+                        width: '46px',
+                        height: '46px',
+                        borderRadius: '50%',
+                        backgroundColor: '#54321F',
+                        color: '#FFF4C7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: 'var(--font-serif)',
+                        fontSize: '1.05rem',
+                        fontWeight: 600,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {getInitials(conv.seller.name)}
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p style={{ fontWeight: 600, fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        {conv.seller.name}
+                        {conv.unread && (
+                          <span
+                            style={{
+                              width: '7px',
+                              height: '7px',
+                              borderRadius: '50%',
+                              backgroundColor: '#54321F',
+                              display: 'inline-block',
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                      </p>
+                      {prod && (
+                        <p style={{ fontSize: '0.72rem', color: '#7C6354', fontWeight: 500 }}>
+                          {prod.name} · ${prod.sellingPrice}
+                        </p>
+                      )}
                       <p
                         style={{
-                          fontSize: '0.825rem',
-                          color: '#7C6354',
+                          fontSize: '0.8rem',
+                          color: conv.unread ? '#54321F' : '#7C6354',
+                          fontWeight: conv.unread ? 500 : 400,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -91,7 +142,7 @@ export default function ChatScreen({
                     <img
                       src={prod.images[0]}
                       alt={prod.name}
-                      style={{ width: '44px', height: '54px', borderRadius: '4px', objectFit: 'cover', flexShrink: 0 }}
+                      style={{ width: '44px', height: '56px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
                     />
                   )}
                 </button>
@@ -100,39 +151,48 @@ export default function ChatScreen({
           </div>
         </div>
       ) : (
-        <div
-          className="surface-card"
-          style={{
-            padding: 0,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            height: 'calc(100vh - 156px)',
-            minHeight: '420px',
-          }}
-        >
+        <div className="chat-shell">
           {/* Chat Header */}
           <div
             style={{
-              padding: '12px 16px',
+              padding: '10px 14px',
               borderBottom: '1px solid #E2D5C5',
               display: 'flex',
               alignItems: 'center',
-              gap: '12px',
+              gap: '10px',
               backgroundColor: '#FAF6F0',
+              flexShrink: 0,
             }}
           >
             <button type="button" onClick={() => onSelectConversation(null)} aria-label="Back to inbox">
               <ArrowLeft size={18} />
             </button>
-            <img
-              src={activeConv.seller.avatar}
-              alt={activeConv.seller.name}
-              style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
-            />
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                backgroundColor: '#54321F',
+                color: '#FFF4C7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: 'var(--font-serif)',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                flexShrink: 0,
+              }}
+            >
+              {getInitials(activeConv.seller.name)}
+            </div>
             <div>
-              <p style={{ fontWeight: 600, fontSize: '0.9375rem' }}>{activeConv.seller.name}</p>
-              <p style={{ fontSize: '0.75rem', color: '#7C6354' }}>Usually replies within 1 hour</p>
+              <p style={{ fontWeight: 600, fontSize: '0.9375rem', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                {activeConv.seller.name}
+                <ShieldCheck size={14} color="#3E6B48" />
+              </p>
+              <p style={{ fontSize: '0.73rem', color: '#7C6354' }}>
+                Verified Seller · Usually replies within 1h
+              </p>
             </div>
           </div>
 
@@ -169,8 +229,50 @@ export default function ChatScreen({
             </div>
           )}
 
+          {/* Buyer Protection Notice */}
+          <div
+            style={{
+              padding: '7px 16px',
+              backgroundColor: '#FAF6F0',
+              borderBottom: '1px solid #E2D5C5',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              fontSize: '0.72rem',
+              color: '#7C6354',
+            }}
+          >
+            <Lock size={12} color="#3E6B48" />
+            <span>Protected by ReWear Buyer Guarantee · Keep payments in-app</span>
+          </div>
+
           {/* Messages */}
-          <div style={{ flex: 1, padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto' }}>
+          <div
+            className="no-scrollbar"
+            style={{
+              flex: 1,
+              minHeight: 0,
+              padding: '14px 14px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '4px' }}>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  color: '#7C6354',
+                  backgroundColor: '#F2EAE0',
+                  padding: '3px 10px',
+                  borderRadius: '9999px',
+                }}
+              >
+                Today
+              </span>
+            </div>
             {activeConv.messages.map((msg) => {
               const isMe = msg.sender === 'me';
               if (msg.type === 'offer') {
@@ -224,13 +326,24 @@ export default function ChatScreen({
                     backgroundColor: isMe ? '#54321F' : '#F2EAE0',
                     color: isMe ? '#FFF4C7' : '#54321F',
                     padding: '10px 14px',
-                    borderRadius: '10px',
+                    borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                     fontSize: '0.9rem',
                   }}
                 >
                   <p>{msg.text}</p>
-                  <span style={{ display: 'block', fontSize: '0.68rem', opacity: 0.7, marginTop: '4px', textAlign: 'right' }}>
+                  <span
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      gap: '4px',
+                      fontSize: '0.68rem',
+                      opacity: 0.72,
+                      marginTop: '4px',
+                    }}
+                  >
                     {msg.time}
+                    {isMe && <CheckCheck size={12} />}
                   </span>
                 </div>
               );
@@ -241,6 +354,7 @@ export default function ChatScreen({
           {showOfferBox && (
             <form
               onSubmit={handleOfferSubmit}
+              className="smooth-popup"
               style={{
                 padding: '10px 16px',
                 borderTop: '1px solid #E2D5C5',
@@ -277,22 +391,15 @@ export default function ChatScreen({
           <form
             onSubmit={handleSend}
             style={{
-              padding: '12px 16px',
+              padding: '10px 12px',
               borderTop: '1px solid #E2D5C5',
               backgroundColor: '#FAF6F0',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
+              flexShrink: 0,
             }}
           >
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => setShowOfferBox((prev) => !prev)}
-              title="Make an Offer"
-            >
-              <Tag size={14} /> Offer
-            </button>
             <input
               type="text"
               placeholder="Write a message..."
@@ -300,15 +407,52 @@ export default function ChatScreen({
               onChange={(e) => setMessageText(e.target.value)}
               style={{
                 flex: 1,
-                padding: '9px 12px',
+                minWidth: 0,
+                height: '38px',
+                padding: '0 14px',
                 border: '1px solid #E2D5C5',
-                borderRadius: '4px',
+                borderRadius: '9999px',
                 backgroundColor: '#FFFDF9',
+                fontSize: '0.88rem',
                 outline: 'none',
               }}
             />
-            <button type="submit" className="btn-primary btn-sm" aria-label="Send message">
-              <Send size={15} />
+            <button
+              type="button"
+              onClick={() => setShowOfferBox((prev) => !prev)}
+              title="Make an Offer"
+              aria-label="Make an Offer"
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                border: '1px solid #54321F',
+                backgroundColor: '#FFFDF9',
+                color: '#54321F',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Tag size={16} />
+            </button>
+            <button
+              type="submit"
+              aria-label="Send message"
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                backgroundColor: '#54321F',
+                color: '#FFF4C7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Send size={16} />
             </button>
           </form>
         </div>
